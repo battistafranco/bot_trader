@@ -1,0 +1,24 @@
+# Secretos y datos de la cuenta: nunca al repo
+.env
+.env.*
+!.env.example
+cartera.csv
+precios*.csv
+ordenes.csv
+reporte.csv
+STOP
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
