@@ -8,6 +8,8 @@ ordenes.csv
 reporte.csv
 STOP
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 

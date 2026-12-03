@@ -42,6 +42,8 @@ Verificá las versiones al instalar y anotá las que queden en este archivo.
 
 Versiones instaladas (fase 0, `backend/.venv`): Python 3.12.0, pandas 3.1.2, numpy 2.5.5,
 ib_async 3.0.0, pytest 9.2.0.
+Fase 1: FastAPI 0.165.1, Starlette 1.10.0, Pydantic 2.14.4, uvicorn 0.55.0, SQLModel 0.0.50,
+SQLAlchemy 2.1.9, Alembic 1.20.1, httpx 0.29.0 (tests).
 
 - **Frontend:** Angular 22 (standalone, signals, zoneless), `@copilotkit/angular` con el
   `@angular/cdk` de la misma versión mayor, Highcharts con `highcharts-angular`
@@ -85,12 +87,12 @@ bot-trader/
 
 ## Fase 1: API
 
-- [ ] `ibkr/`: una conexión por puerto, reconexión, estado (conectado, paper o real),
+- [x] `ibkr/`: una conexión por puerto, reconexión, estado (conectado, paper o real),
       `clientId` configurables, pedidos serializados.
-- [ ] Caché de precios diarios en SQLite; descargas largas como tareas con progreso.
-- [ ] Endpoints: estado, cartera (exportar desde la real en solo lectura), reporte,
+- [x] Caché de precios diarios en SQLite; descargas largas como tareas con progreso.
+- [x] Endpoints: estado, cartera (exportar desde la real en solo lectura), reporte,
       simulación, backtest, propuestas de rebalanceo y de copia/espejo, historial de órdenes.
-- [ ] Documentación OpenAPI.
+- [x] Documentación OpenAPI.
 - **Listo cuando:** cada endpoint tiene test con el cliente simulado.
 
 ## Fase 2: usuarios

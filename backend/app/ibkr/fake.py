@@ -16,6 +16,10 @@ Ejecución de órdenes, configurable por símbolo con `ib.ejecucion[simbolo]`:
 
 En una conexión `readonly=True`, `placeOrder` lanza `OrdenEnSoloLectura`, igual que TWS
 rechaza órdenes de una API en solo lectura.
+
+Para probar la conexión: `ib.disponible = False` hace que `connect` falle como con TWS
+cerrado, y `ib.cortar()` simula que se cae la conexión. `api_simulada` arma el
+`ApiIBKR` que usa `app.ibkr.conexion` con un FakeIB por puerto.
 """
 from __future__ import annotations
 
@@ -139,6 +143,7 @@ class FakeIB:
         self.antiguedad_minutos = antiguedad_minutos   # de la última barra intradiaria
         self.conectado = False
         self.readonly = True
+        self.disponible = True                  # False: TWS cerrado
         self._ids = itertools.count(1)
         self._con_ids = itertools.count(900_001)
 
@@ -172,12 +177,18 @@ class FakeIB:
                 timeout: float = 4, readonly: bool = False, account: str = "", **_):
         if self.conectado:
             raise ConnectionError("Ya está conectado.")
+        if not self.disponible:
+            raise ConnectionRefusedError(f"Nada escucha en {host}:{port}.")
         self.conexiones.append({"host": host, "port": port, "clientId": clientId,
                                 "readonly": readonly})
         self.conectado, self.readonly = True, readonly
         return self
 
     def disconnect(self) -> None:
+        self.conectado = False
+
+    def cortar(self) -> None:
+        """Simula que TWS cortó la conexión."""
         self.conectado = False
 
     def isConnected(self) -> bool:  # noqa: N802
@@ -190,6 +201,8 @@ class FakeIB:
     def _requiere_conexion(self) -> None:
         if not self.conectado:
             raise NoConectado("El cliente simulado no está conectado.")
+
+
 
     # ---- cuentas y posiciones ----
 
@@ -303,3 +316,17 @@ class FakeIB:
         signo = 1 if order.action == "BUY" else -1
         pos = self.posiciones.setdefault(cuenta, {})
         pos[inst.con_id] = pos.get(inst.con_id, 0) + signo * cantidad
+
+
+def api_simulada(clientes: dict[int, FakeIB]):
+    """`ApiIBKR` que entrega el FakeIB de cada puerto. Puerto sin cliente: TWS cerrado."""
+    from .conexion import ApiIBKR
+
+    def crear(puerto: int) -> FakeIB:
+        if puerto not in clientes:
+            cerrado = FakeIB()
+            cerrado.disponible = False
+            return cerrado
+        return clientes[puerto]
+
+    return ApiIBKR(crear, Stock, Contract, LimitOrder)

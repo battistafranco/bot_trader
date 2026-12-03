@@ -80,3 +80,39 @@ def legacy(monkeypatch, tmp_path):
     yield entorno
     for m in MODULOS_LEGACY:
         sys.modules.pop(m, None)
+
+
+# ---- API con clientes simulados ----
+
+PUERTO_PAPER, PUERTO_REAL = 7497, 7496
+CUENTA_PAPER, CUENTA_REAL = "DU1234567", "U7654321"
+
+
+class EntornoApi:
+    def __init__(self, cliente, paper, real, contexto):
+        self.cliente, self.paper, self.real, self.contexto = cliente, paper, real, contexto
+
+    def esperar_tarea(self, respuesta, timeout: float = 30):
+        assert respuesta.status_code == 202, respuesta.text
+        id_ = respuesta.json()["id"]
+        self.contexto.tareas.esperar(id_, timeout)
+        return self.cliente.get(f"/tareas/{id_}").json()
+
+
+@pytest.fixture
+def api(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.api.main import crear_app
+    from app.config import Config
+
+    paper = fake.FakeIB(cuentas=[CUENTA_PAPER])
+    real = fake.FakeIB(cuentas=[CUENTA_REAL])
+    config = Config(db_url=f"sqlite:///{(tmp_path / 'prueba.db').as_posix()}",
+                    puerto_paper=PUERTO_PAPER, puerto_real=PUERTO_REAL,
+                    pausa_descargas=0, timeout_pedido=20, timeout_conexion=1)
+    app = crear_app(config, fake.api_simulada({PUERTO_PAPER: paper, PUERTO_REAL: real}))
+    with TestClient(app) as cliente:
+        yield EntornoApi(cliente, paper, real, app.state.contexto)
+    # ningún test de la API envía órdenes
+    assert paper.enviadas == [] and real.enviadas == []

@@ -36,19 +36,22 @@ El detalle está en la sección "Reglas de seguridad" de [`PLAN.md`](PLAN.md).
 
 ## Estado
 
-En desarrollo. Hecho hasta ahora (fase 0):
+En desarrollo. Hecho hasta ahora:
 
-- La lógica de los scripts pasada a funciones puras en
-  [`backend/app/core/`](backend/app/core/).
-- Un cliente IBKR simulado ([`backend/app/ibkr/fake.py`](backend/app/ibkr/fake.py)) para
-  probar todo sin TWS.
-- Tests que verifican que `core/` da los mismos resultados que los scripts originales.
+- **Fase 0:** la lógica de los scripts pasada a funciones puras en
+  [`backend/app/core/`](backend/app/core/), un cliente IBKR simulado
+  ([`backend/app/ibkr/fake.py`](backend/app/ibkr/fake.py)) y tests que verifican que `core/`
+  da los mismos resultados que los scripts originales.
+- **Fase 1:** API REST local con FastAPI: estado de las conexiones con TWS, exportación de
+  la cartera real (solo lectura), caché de precios en SQLite con descargas en segundo plano,
+  reporte, simulación, backtest, propuestas de rebalanceo y de copia/espejo (sin envío) e
+  historial de órdenes.
 
-Lo que sigue (API, usuarios, dashboard, órdenes y chat) está en [`PLAN.md`](PLAN.md).
+Lo que sigue (usuarios, dashboard, órdenes y chat) está en [`PLAN.md`](PLAN.md).
 
-## Correr los tests
+## Instalación y tests
 
-Requiere Python 3.12. No hace falta TWS ni IB Gateway.
+Requiere Python 3.12. Los tests no necesitan TWS ni IB Gateway.
 
 ```bash
 cd backend
@@ -56,6 +59,32 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"   # en Linux/macOS: .venv/bin/python
 .venv/Scripts/python -m pytest
 ```
+
+## Levantar la API
+
+```bash
+cd backend
+.venv/Scripts/python -m app
+```
+
+Escucha en `http://127.0.0.1:8000`; la documentación interactiva está en
+`http://127.0.0.1:8000/docs`. Para leer datos de IBKR, TWS o IB Gateway tiene que estar
+abierto con la API habilitada.
+
+Configuración por variables de entorno (todas opcionales):
+
+| Variable | Por defecto | Qué es |
+|---|---|---|
+| `BOT_DB_URL` | `sqlite:///./bot_trader.db` | Base de datos |
+| `BOT_PUERTO_PAPER` | `7497` | TWS paper (IB Gateway paper: 4002) |
+| `BOT_PUERTO_REAL` | `7496` | TWS real (IB Gateway real: 4001), siempre solo lectura |
+| `BOT_CLIENT_ID_PAPER` / `BOT_CLIENT_ID_REAL` | `30` / `31` | `clientId` de cada conexión |
+| `BOT_CAPITAL` | `100000` | USD que administra el rebalanceo |
+| `BOT_PUERTO_API` | `8000` | Puerto de la API |
+
+Flujo típico: `POST /cartera/exportar` → `POST /precios/descargar` (y `GET /tareas/{id}`
+hasta que termine) → `GET /reporte`, `POST /simulacion`, `POST /backtest` →
+`POST /propuestas/rebalanceo` o `POST /propuestas/copia`.
 
 ## Estructura
 
@@ -65,7 +94,10 @@ bot-trader/
 ├─ legacy/         scripts originales, solo como referencia
 └─ backend/
    ├─ app/core/    lógica pura: backtest, rebalanceo, copia, reporte, simulador
-   ├─ app/ibkr/    acceso a IBKR (por ahora, el cliente simulado)
+   ├─ app/ibkr/    conexión por puerto, pedidos serializados, cliente simulado
+   ├─ app/orders/  propuestas de órdenes (confirmación y envío: fase 4)
+   ├─ app/db/      modelos, caché de precios y migraciones (Alembic)
+   ├─ app/api/     endpoints REST
    └─ tests/
 ```
 
